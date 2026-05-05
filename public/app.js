@@ -883,6 +883,7 @@
         `;
         syscheckPassed = allOk;
         if (!allOk) $onboardGoBtn.disabled = true;
+        else if ($folderInput.value.trim().length >= 3) $onboardGoBtn.disabled = false;
       });
 
     fetch('/api/config/suggest')
