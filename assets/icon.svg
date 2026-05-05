@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111418"/>
+      <stop offset="100%" stop-color="#0a0c0f"/>
+    </linearGradient>
+    <linearGradient id="trainGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="55%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#b0bec5"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softglow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#bg)"/>
+
+  <!-- Subtle inner border -->
+  <rect width="1024" height="1024" rx="224" ry="224"
+        fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+
+  <!-- Train icon: original 32×32 scaled to 680×680, centered in 1024 -->
+  <g transform="translate(172, 172) scale(21.25)" filter="url(#glow)">
+    <path fill="url(#trainGrad)"
+      d="M25.688,31.179l-3.423-6l0.625-0.357l3.423,6L25.688,31.179z
+         M6.312,31.179l-0.625-0.357l3.423-6l0.625,0.357L6.312,31.179z
+         M26,23.36H6c-0.199,0-0.36-0.161-0.36-0.36V9c0-3.507,2.853-6.36,6.36-6.36h8
+           c3.507,0,6.36,2.853,6.36,6.36v14C26.36,23.199,26.199,23.36,26,23.36z
+         M6.36,22.64h19.28V9c0-3.11-2.529-5.64-5.64-5.64h-8C8.89,3.36,6.36,5.89,6.36,9V22.64z
+         M22.5,20.36c-1.025,0-1.86-0.835-1.86-1.86s0.835-1.86,1.86-1.86s1.86,0.834,1.86,1.86
+           S23.525,20.36,22.5,20.36z
+         M22.5,17.36c-0.629,0-1.14,0.511-1.14,1.14s0.511,1.14,1.14,1.14s1.14-0.511,1.14-1.14
+           S23.129,17.36,22.5,17.36z
+         M9.5,20.36c-1.025,0-1.86-0.835-1.86-1.86s0.834-1.86,1.86-1.86s1.86,0.834,1.86,1.86
+           S10.525,20.36,9.5,20.36z
+         M9.5,17.36c-0.628,0-1.14,0.511-1.14,1.14s0.512,1.14,1.14,1.14s1.14-0.511,1.14-1.14
+           S10.128,17.36,9.5,17.36z
+         M24,15.36H8c-0.199,0-0.36-0.161-0.36-0.36V9c0-2.404,1.956-4.36,4.36-4.36h8
+           c2.404,0,4.36,1.956,4.36,4.36v6C24.36,15.199,24.199,15.36,24,15.36z
+         M8.36,14.64h15.28V9c0-2.007-1.633-3.64-3.64-3.64h-8C9.993,5.36,8.36,6.993,8.36,9V14.64z
+         M21,1.36H11V0.64h10V1.36z"/>
+  </g>
+</svg>

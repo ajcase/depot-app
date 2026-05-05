@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depot</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4ade80"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#lg)" d="M25.688,31.179l-3.423-6l0.625-0.357l3.423,6L25.688,31.179z M6.312,31.179l-0.625-0.357l3.423-6l0.625,0.357L6.312,31.179z M26,23.36H6c-0.199,0-0.36-0.161-0.36-0.36V9c0-3.507,2.853-6.36,6.36-6.36h8c3.507,0,6.36,2.853,6.36,6.36v14C26.36,23.199,26.199,23.36,26,23.36z M6.36,22.64h19.28V9c0-3.11-2.529-5.64-5.64-5.64h-8C8.89,3.36,6.36,5.89,6.36,9V22.64z M22.5,20.36c-1.025,0-1.86-0.835-1.86-1.86s0.835-1.86,1.86-1.86s1.86,0.834,1.86,1.86S23.525,20.36,22.5,20.36z M22.5,17.36c-0.629,0-1.14,0.511-1.14,1.14s0.511,1.14,1.14,1.14s1.14-0.511,1.14-1.14S23.129,17.36,22.5,17.36z M9.5,20.36c-1.025,0-1.86-0.835-1.86-1.86s0.834-1.86,1.86-1.86s1.86,0.834,1.86,1.86S10.525,20.36,9.5,20.36z M9.5,17.36c-0.628,0-1.14,0.511-1.14,1.14s0.512,1.14,1.14,1.14s1.14-0.511,1.14-1.14S10.128,17.36,9.5,17.36z M24,15.36H8c-0.199,0-0.36-0.161-0.36-0.36V9c0-2.404,1.956-4.36,4.36-4.36h8c2.404,0,4.36,1.956,4.36,4.36v6C24.36,15.199,24.199,15.36,24,15.36z M8.36,14.64h15.28V9c0-2.007-1.633-3.64-3.64-3.64h-8C9.993,5.36,8.36,6.993,8.36,9V14.64z M21,1.36H11V0.64h10V1.36z"/>
+          </svg>
+          <span class="logo-text">Depot</span>
+        </div>
+        <div class="sidebar-actions">
+          <button class="icon-btn" id="rescan-btn" title="Rescan projects">⟳</button>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="search" placeholder="Filter projects…" autocomplete="off" />
+      </div>
+      <div class="running-count" id="running-count"></div>
+      <ul class="project-list" id="project-list"></ul>
+    </aside>
+
+    <main class="main">
+      <div class="main-empty" id="main-empty">
+        <div class="empty-icon">◈</div>
+        <p>Select a project to view logs</p>
+      </div>
+
+      <div class="project-panel" id="project-panel" style="display:none">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2 id="panel-name"></h2>
+            <span id="panel-desc" class="panel-desc"></span>
+          </div>
+          <div class="panel-controls">
+            <div class="script-port-row">
+              <select id="script-select" class="script-select"></select>
+              <input type="number" id="port-input" class="port-input" placeholder="Port override" min="1024" max="65535" />
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-start" id="start-btn">▶ Start</button>
+              <button class="btn btn-install-start" id="install-start-btn" style="display:none">⬇ Install &amp; Start</button>
+              <button class="btn btn-install" id="install-btn" style="display:none">⬇ Install</button>
+              <button class="btn btn-stop" id="stop-btn" style="display:none">■ Stop</button>
+              <a class="btn btn-open" id="open-btn" style="display:none" target="_blank">↗ Open</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="git-meta" id="git-meta" style="display:none">
+          <span class="git-item git-branch-wrap" id="git-branch" style="display:none">
+            <span class="git-icon">⎇</span>
+            <div class="branch-combo" id="branch-combo">
+              <button class="branch-combo-trigger" id="branch-combo-trigger">
+                <span id="branch-combo-label"></span>
+                <span class="branch-combo-caret">▾</span>
+              </button>
+              <div class="branch-combo-panel" id="branch-combo-panel" style="display:none">
+                <input class="branch-combo-search" id="branch-combo-search" placeholder="Search branches…" autocomplete="off" />
+                <ul class="branch-combo-list" id="branch-combo-list"></ul>
+              </div>
+            </div>
+            <span class="branch-spinner" id="branch-spinner" style="display:none">…</span>
+          </span>
+          <a class="git-item git-link" id="git-repo-link" style="display:none" target="_blank">
+            <span class="git-icon">↗</span>
+            <span id="git-repo-name"></span>
+          </a>
+        </div>
+
+        <div class="status-bar" id="status-bar">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Stopped</span>
+          <a class="port-link" id="port-link" style="display:none" target="_blank"></a>
+        </div>
+
+        <div class="log-toolbar">
+          <span class="log-label">Output</span>
+          <button class="icon-btn" id="clear-btn" title="Clear log">✕ Clear</button>
+        </div>
+        <div class="log-output" id="log-output"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Onboarding overlay — shown on first run -->
+  <div class="onboarding" id="onboarding" style="display:none">
+    <div class="onboarding-card">
+      <div class="onboarding-logo">◈</div>
+      <h1 class="onboarding-title">Welcome to Depot</h1>
+      <p class="onboarding-sub">Point Depot at the folder where your projects live and you're good to go.</p>
+
+      <div class="onboarding-step">
+        <label class="onboarding-label">Projects folder</label>
+        <div class="folder-row">
+          <input type="text" id="folder-input" class="folder-input" placeholder="Path to your projects…" />
+          <button class="btn btn-pick" id="pick-folder-btn">Browse…</button>
+        </div>
+        <div class="folder-suggestions" id="folder-suggestions"></div>
+        <p class="onboarding-hint" id="folder-hint"></p>
+      </div>
+
+      <button class="btn btn-onboard-go" id="onboard-go-btn" disabled>Get Started →</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
