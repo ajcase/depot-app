@@ -83,8 +83,17 @@ let config = loadConfig();
 let GITHUB_DIR = config.projectsDir || null;
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '64kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Reject requests from any origin other than localhost
+app.use((req, res, next) => {
+  const host = req.headers.host || '';
+  if (!host.startsWith('localhost:') && !host.startsWith('127.0.0.1:')) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  next();
+});
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -250,7 +259,7 @@ function detectExternalProcesses() {
 function findFreePort(startPort) {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
-    s.listen(startPort, '0.0.0.0', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+    s.listen(startPort, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
     s.on('error', () => {
       if (startPort >= 65534) return reject(new Error('No free port found'));
       resolve(findFreePort(startPort + 1));
@@ -374,7 +383,10 @@ app.get('/api/config', (req, res) => res.json(loadConfig()));
 
 app.post('/api/config', (req, res) => {
   const { projectsDir } = req.body;
-  if (!projectsDir) return res.status(400).json({ error: 'projectsDir required' });
+  if (!projectsDir || typeof projectsDir !== 'string') return res.status(400).json({ error: 'projectsDir required' });
+  const resolved = path.resolve(projectsDir);
+  if (!resolved.startsWith(os.homedir()) && !resolved.startsWith('/Users') && !resolved.startsWith('/home'))
+    return res.status(400).json({ error: 'Projects folder must be within your home directory' });
   config = { ...loadConfig(), projectsDir };
   saveConfig(config);
   GITHUB_DIR = projectsDir;
@@ -397,7 +409,13 @@ app.post('/api/projects/:id/start', async (req, res) => {
   const { script, port } = req.body;
   const proj = projects.get(req.params.id);
   if (!proj) return res.status(404).json({ error: 'Not found' });
-  res.json(await startProject(req.params.id, script || proj.defaultScript, port));
+  const resolvedScript = script || proj.defaultScript;
+  if (resolvedScript && !proj.scripts.includes(resolvedScript))
+    return res.status(400).json({ error: 'Unknown script' });
+  const resolvedPort = port ? parseInt(port, 10) : undefined;
+  if (resolvedPort !== undefined && (isNaN(resolvedPort) || resolvedPort < 1024 || resolvedPort > 65535))
+    return res.status(400).json({ error: 'Invalid port' });
+  res.json(await startProject(req.params.id, resolvedScript, resolvedPort));
 });
 
 app.post('/api/projects/:id/stop', (req, res) => res.json(stopProject(req.params.id)));
@@ -481,10 +499,16 @@ app.get('/api/projects/:id/github-branches', async (req, res) => {
   }
 });
 
+// Valid git branch names: allow letters, digits, /, -, _, ., @, but no shell metacharacters
+function isValidBranchName(b) {
+  return typeof b === 'string' && /^[a-zA-Z0-9/_.\-@]+$/.test(b) && b.length <= 255;
+}
+
 app.post('/api/projects/:id/checkout', async (req, res) => {
   const proj = projects.get(req.params.id);
   if (!proj) return res.status(404).json({ error: 'Not found' });
   const { branch, restart } = req.body;
+  if (!isValidBranchName(branch)) return res.status(400).json({ error: 'Invalid branch name' });
   const wasRunning = processes.has(proj.id);
   const prevScript = processes.get(proj.id)?.script;
   const prevPort = processes.get(proj.id)?.port;
@@ -567,7 +591,7 @@ if (GITHUB_DIR) {
 }
 
 const ready = findFreePort(APP_PORT).then((port) => new Promise((resolve) => {
-  server.listen(port, () => {
+  server.listen(port, '127.0.0.1', () => {
     if (port !== APP_PORT) console.log(`Port ${APP_PORT} in use — using ${port} instead`);
     console.log(`Depot running at http://localhost:${port}`);
     if (GITHUB_DIR) console.log(`Watching: ${GITHUB_DIR} (${projects.size} projects)`);
