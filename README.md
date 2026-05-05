@@ -32,6 +32,38 @@ Then open [http://localhost:4321](http://localhost:4321).
 
 ---
 
+## Running as a desktop app (Electron)
+
+To run Depot as a native desktop app without a browser:
+
+```bash
+npm install
+npm run electron
+```
+
+This opens Depot as a standalone macOS window with a system tray icon.
+
+---
+
+## Building a local DMG
+
+To build a distributable DMG for your own machine:
+
+```bash
+npm install
+npm run build
+```
+
+The DMG is written to `dist/`. Install it by opening the DMG and dragging Depot to `/Applications`.
+
+> **Note for macOS Gatekeeper:** If you share the DMG with someone and they see a "damaged" error, they can bypass Gatekeeper by running this in Terminal after copying the app:
+> ```
+> xattr -cr /Applications/Depot.app
+> ```
+> This is expected for apps that aren't signed with an Apple Developer certificate. For your own machine the DMG will open without this step.
+
+---
+
 ## Sidebar sections
 
 | Section | What's in it |

@@ -41,9 +41,13 @@
 }
 
 .onboarding-logo {
-  font-size: 36px;
-  color: var(--accent);
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+}
+
+.onboarding-logo svg {
+  width: 80px;
+  height: 80px;
+  display: block;
 }
 
 .onboarding-title {
@@ -160,6 +164,7 @@
   color: var(--text-muted);
   margin-bottom: 8px;
 }
+.syscheck-title-optional { margin-top: 12px; }
 .syscheck-list {
   list-style: none;
   margin: 0;
@@ -177,11 +182,13 @@
   border-radius: 6px;
   background: rgba(255,255,255,0.04);
 }
-.syscheck-item.ok  { color: var(--text); }
-.syscheck-item.fail { color: var(--red); background: rgba(239,68,68,0.08); }
+.syscheck-item.ok   { color: var(--text); }
+.syscheck-item.fail { color: var(--red);    background: rgba(239,68,68,0.08); }
+.syscheck-item.warn { color: var(--yellow); background: rgba(245,158,11,0.08); }
 .syscheck-icon { font-size: 11px; width: 14px; flex-shrink: 0; }
-.syscheck-item.ok .syscheck-icon  { color: var(--green); }
+.syscheck-item.ok .syscheck-icon   { color: var(--green); }
 .syscheck-item.fail .syscheck-icon { color: var(--red); }
+.syscheck-item.warn .syscheck-icon { color: var(--yellow); }
 .syscheck-label { font-weight: 600; min-width: 52px; }
 .syscheck-detail { color: var(--text-muted); font-size: 12px; }
 .syscheck-warn {

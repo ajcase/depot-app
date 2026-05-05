@@ -843,22 +843,41 @@
 
     fetch('/api/system-check')
       .then(r => r.json())
-      .then(({ node, npm, git }) => {
-        const checks = [
+      .then(({ node, npm, git, gh }) => {
+        const required = [
           { label: 'Node.js', detail: node.version || 'not found', ok: node.ok, note: node.ok ? '' : `requires ${node.required}` },
           { label: 'npm',     detail: npm.version  || 'not found', ok: npm.ok  },
           { label: 'git',     detail: git.version  || 'not found', ok: git.ok  },
         ];
-        const allOk = checks.every(c => c.ok);
+        const ghDetail = !gh.installed ? 'not installed'
+          : !gh.authed ? 'not authenticated — run: gh auth login'
+          : `authenticated`;
+        const ghNote = !gh.installed ? 'install from cli.github.com for branch features'
+          : !gh.authed ? 'run gh auth login to enable remote branch listing'
+          : '';
+        const optional = [
+          { label: 'GitHub CLI', detail: gh.version ? `v${gh.version} · ${ghDetail}` : ghDetail, ok: gh.ok, note: ghNote },
+        ];
+        const allOk = required.every(c => c.ok);
+
+        function renderRow(c) {
+          const state = c.ok ? 'ok' : (c.optional ? 'warn' : 'fail');
+          const icon  = c.ok ? '✓' : (c.optional ? '○' : '✕');
+          return `<li class="syscheck-item ${state}">
+            <span class="syscheck-icon">${icon}</span>
+            <span class="syscheck-label">${c.label}</span>
+            <span class="syscheck-detail">${c.detail}${c.note ? ` — ${c.note}` : ''}</span>
+          </li>`;
+        }
+
         $syscheck.innerHTML = `
           <div class="syscheck-title">Requirements</div>
           <ul class="syscheck-list">
-            ${checks.map(c => `
-              <li class="syscheck-item ${c.ok ? 'ok' : 'fail'}">
-                <span class="syscheck-icon">${c.ok ? '✓' : '✕'}</span>
-                <span class="syscheck-label">${c.label}</span>
-                <span class="syscheck-detail">${c.detail}${c.note ? ` — ${c.note}` : ''}</span>
-              </li>`).join('')}
+            ${required.map(renderRow).join('')}
+          </ul>
+          <div class="syscheck-title syscheck-title-optional">Optional</div>
+          <ul class="syscheck-list">
+            ${optional.map(c => renderRow({ ...c, optional: true })).join('')}
           </ul>
           ${allOk ? '' : '<p class="syscheck-warn">Install missing requirements before continuing.</p>'}
         `;

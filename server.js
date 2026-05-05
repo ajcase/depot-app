@@ -14,10 +14,57 @@ const CONFIG_PATH = path.join(os.homedir(), '.depot', 'config.json');
 
 // Resolve the user's full shell PATH so Electron inherits nvm/fnm/brew bins
 function resolveShellPath() {
+  const shell = process.env.SHELL || '/bin/zsh';
+  const home = os.homedir();
+  const MARK = '__DEPOT_PATH__';
+  const quietEnv = { ...process.env, TERM: 'dumb', BASH_SILENCE_DEPRECATION_WARNING: '1' };
+
+  // Strategy 1: interactive login shell — sources .zshrc/.bashrc where nvm/fnm live
   try {
-    const shell = process.env.SHELL || '/bin/zsh';
-    return execSync(`${shell} -l -c 'echo $PATH'`, { timeout: 3000 }).toString().trim();
-  } catch { return process.env.PATH || ''; }
+    const out = execSync(`${shell} -i -l -c 'echo ${MARK}$PATH'`,
+      { timeout: 5000, env: quietEnv, stdio: ['pipe', 'pipe', 'ignore'] }).toString();
+    const idx = out.lastIndexOf(MARK);
+    if (idx !== -1) {
+      const p = out.slice(idx + MARK.length).split('\n')[0].trim();
+      if (p.includes(':')) return p;
+    }
+  } catch {}
+
+  // Strategy 2: login shell (non-interactive) — sources .zprofile/.bash_profile
+  try {
+    const out = execSync(`${shell} -l -c 'echo ${MARK}$PATH'`,
+      { timeout: 3000, env: quietEnv }).toString();
+    const idx = out.lastIndexOf(MARK);
+    if (idx !== -1) {
+      const p = out.slice(idx + MARK.length).split('\n')[0].trim();
+      if (p.includes(':')) return p;
+    }
+  } catch {}
+
+  // Strategy 3: manually probe known locations
+  const extra = [];
+
+  // nvm: follow alias chain default -> lts/name -> vX.Y.Z
+  try {
+    const nvmDir = process.env.NVM_DIR || path.join(home, '.nvm');
+    let alias = fs.readFileSync(path.join(nvmDir, 'alias', 'default'), 'utf8').trim();
+    for (let i = 0; i < 5 && !alias.startsWith('v'); i++) {
+      alias = fs.readFileSync(path.join(nvmDir, 'alias', alias), 'utf8').trim();
+    }
+    if (alias.startsWith('v')) extra.push(path.join(nvmDir, 'versions', 'node', alias, 'bin'));
+  } catch {}
+
+  // fnm
+  try {
+    const fnmOut = execSync('fnm env --shell bash', { timeout: 2000 }).toString();
+    const m = fnmOut.match(/export PATH="([^"]+)"/);
+    if (m) extra.push(...m[1].split(':').filter(Boolean));
+  } catch {}
+
+  // Homebrew (Apple Silicon + Intel)
+  extra.push('/opt/homebrew/bin', '/opt/homebrew/sbin', '/usr/local/bin', '/usr/local/sbin');
+
+  return [...extra, process.env.PATH || '/usr/bin:/bin'].join(':');
 }
 const SHELL_PATH = resolveShellPath();
 
@@ -290,19 +337,29 @@ const COMMON_PROJECT_DIRS = [
   'Developer', 'dev', 'repos', 'workspace', 'src', 'code',
 ].map(p => path.join(os.homedir(), p));
 
+function getGhToken() {
+  try {
+    return execSync('gh auth token', { timeout: 3000, env: { ...process.env, PATH: SHELL_PATH } }).toString().trim() || null;
+  } catch { return null; }
+}
+
 app.get('/api/system-check', (req, res) => {
   function run(cmd) {
     try { return execSync(cmd, { timeout: 3000, env: { ...process.env, PATH: SHELL_PATH } }).toString().trim(); } catch { return null; }
   }
-  const nodeRaw = run('node --version');   // e.g. "v20.11.0"
-  const npmRaw  = run('npm --version');    // e.g. "10.2.4"
-  const gitRaw  = run('git --version');    // e.g. "git version 2.44.0"
+  const nodeRaw = run('node --version');
+  const npmRaw  = run('npm --version');
+  const gitRaw  = run('git --version');
+  const ghRaw   = run('gh --version');           // e.g. "gh version 2.49.0 ..."
+  const ghAuthed = !!getGhToken();
 
   const nodeMajor = nodeRaw ? parseInt(nodeRaw.replace('v', '')) : 0;
+  const ghVersion = ghRaw ? ghRaw.split('\n')[0].replace('gh version ', '').split(' ')[0] : null;
   res.json({
     node: { version: nodeRaw, ok: nodeMajor >= 18, required: '≥ 18' },
     npm:  { version: npmRaw,  ok: !!npmRaw },
     git:  { version: gitRaw ? gitRaw.replace('git version ', '') : null, ok: !!gitRaw },
+    gh:   { version: ghVersion, installed: !!ghRaw, authed: ghAuthed, ok: !!ghRaw && ghAuthed, optional: true },
   });
 });
 
@@ -404,7 +461,7 @@ app.get('/api/projects/:id/github-branches', async (req, res) => {
   if (!match) return res.json({ branches: [], error: 'Could not parse remote URL' });
 
   const [, owner, repo] = match;
-  const token = loadConfig().githubToken || null;
+  const token = loadConfig().githubToken || getGhToken() || null;
 
   try {
     // Fetch up to 3 pages (300 branches)
