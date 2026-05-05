@@ -24,6 +24,7 @@
   const $logOutput = document.getElementById('log-output');
   const $clearBtn = document.getElementById('clear-btn');
   const $rescanBtn = document.getElementById('rescan-btn');
+  const $logoHome  = document.getElementById('logo-home');
   const $gitMeta = document.getElementById('git-meta');
   const $gitBranch = document.getElementById('git-branch');
   const $branchCombo = document.getElementById('branch-combo');
@@ -722,6 +723,12 @@
 
   $clearBtn.addEventListener('click', () => {
     $logOutput.innerHTML = '';
+  });
+
+  $logoHome.addEventListener('click', () => {
+    selectedId = null;
+    renderList();
+    renderPanel();
   });
 
   $rescanBtn.addEventListener('click', async () => {
