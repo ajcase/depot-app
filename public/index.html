@@ -34,9 +34,32 @@
     </aside>
 
     <main class="main">
-      <div class="main-empty" id="main-empty">
-        <div class="empty-icon">◈</div>
-        <p>Select a project to view logs</p>
+      <div class="dashboard" id="main-empty">
+        <div class="dash-header">
+          <div>
+            <div class="dash-greeting" id="dash-greeting"></div>
+            <div class="dash-sub">Your local dev workspace</div>
+          </div>
+          <div class="dash-stats" id="dash-stats"></div>
+        </div>
+
+        <div class="dash-section" id="dash-running-section" style="display:none">
+          <div class="dash-section-label">
+            <span class="dash-live-dot"></span>
+            Running
+          </div>
+          <div class="dash-cards" id="dash-running-cards"></div>
+        </div>
+
+        <div class="dash-section" id="dash-recent-section" style="display:none">
+          <div class="dash-section-label">Recent</div>
+          <div class="dash-cards" id="dash-recent-cards"></div>
+        </div>
+
+        <div class="dash-section" id="dash-all-section" style="display:none">
+          <div class="dash-section-label">All projects</div>
+          <div class="dash-cards dash-cards-grid" id="dash-all-cards"></div>
+        </div>
       </div>
 
       <div class="project-panel" id="project-panel" style="display:none">
@@ -102,6 +125,8 @@
       <div class="onboarding-logo">◈</div>
       <h1 class="onboarding-title">Welcome to Depot</h1>
       <p class="onboarding-sub">Point Depot at the folder where your projects live and you're good to go.</p>
+
+      <div class="syscheck" id="syscheck"></div>
 
       <div class="onboarding-step">
         <label class="onboarding-label">Projects folder</label>

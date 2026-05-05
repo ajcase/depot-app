@@ -12,6 +12,15 @@ const os = require('os');
 const APP_PORT = 4321;
 const CONFIG_PATH = path.join(os.homedir(), '.depot', 'config.json');
 
+// Resolve the user's full shell PATH so Electron inherits nvm/fnm/brew bins
+function resolveShellPath() {
+  try {
+    const shell = process.env.SHELL || '/bin/zsh';
+    return execSync(`${shell} -l -c 'echo $PATH'`, { timeout: 3000 }).toString().trim();
+  } catch { return process.env.PATH || ''; }
+}
+const SHELL_PATH = resolveShellPath();
+
 // --- Config ---
 function loadConfig() {
   try { return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')); }
@@ -63,6 +72,26 @@ function checkInstalled(dir) {
   return true;
 }
 
+function detectStack(deps, devDeps) {
+  const all = { ...deps, ...devDeps };
+  const has = (...pkgs) => pkgs.some(p => all[p]);
+  if (has('@nestjs/core'))                          return 'nestjs';
+  if (has('next'))                                  return 'nextjs';
+  if (has('@remix-run/react', '@remix-run/node'))   return 'remix';
+  if (has('nuxt', '@nuxt/core', '@nuxt/kit'))       return 'nuxt';
+  if (has('@sveltejs/kit'))                         return 'sveltekit';
+  if (has('svelte'))                                return 'svelte';
+  if (has('astro'))                                 return 'astro';
+  if (has('@angular/core'))                         return 'angular';
+  if (has('vue'))                                   return 'vue';
+  if (has('react'))                                 return 'react';
+  if (has('electron'))                              return 'electron';
+  if (has('express', 'fastify', 'koa', 'hono'))    return 'node';
+  if (has('vite'))                                  return 'vite';
+  if (has('typescript'))                            return 'typescript';
+  return 'javascript';
+}
+
 function readProject(dir) {
   const pkgPath = path.join(dir, 'package.json');
   if (!fs.existsSync(pkgPath)) return null;
@@ -84,6 +113,7 @@ function readProject(dir) {
       runnable: scripts.length > 0,
       installed: checkInstalled(dir),
       description: pkg.description || '',
+      stack: detectStack(pkg.dependencies || {}, pkg.devDependencies || {}),
     };
   } catch { return null; }
 }
@@ -200,7 +230,7 @@ async function startProject(id, script, portOverride) {
   const proj = projects.get(id);
   if (!proj) return { error: 'Project not found' };
   if (processes.has(id)) return { error: 'Already running' };
-  const env = { ...process.env };
+  const env = { ...process.env, PATH: SHELL_PATH };
   let assignedPort = null;
   if (portOverride) {
     assignedPort = await findFreePort(portOverride);
@@ -259,6 +289,22 @@ const COMMON_PROJECT_DIRS = [
   'Documents/GitHub', 'GitHub', 'Projects', 'Code',
   'Developer', 'dev', 'repos', 'workspace', 'src', 'code',
 ].map(p => path.join(os.homedir(), p));
+
+app.get('/api/system-check', (req, res) => {
+  function run(cmd) {
+    try { return execSync(cmd, { timeout: 3000, env: { ...process.env, PATH: SHELL_PATH } }).toString().trim(); } catch { return null; }
+  }
+  const nodeRaw = run('node --version');   // e.g. "v20.11.0"
+  const npmRaw  = run('npm --version');    // e.g. "10.2.4"
+  const gitRaw  = run('git --version');    // e.g. "git version 2.44.0"
+
+  const nodeMajor = nodeRaw ? parseInt(nodeRaw.replace('v', '')) : 0;
+  res.json({
+    node: { version: nodeRaw, ok: nodeMajor >= 18, required: '≥ 18' },
+    npm:  { version: npmRaw,  ok: !!npmRaw },
+    git:  { version: gitRaw ? gitRaw.replace('git version ', '') : null, ok: !!gitRaw },
+  });
+});
 
 app.get('/api/config/suggest', (req, res) => {
   const suggestions = COMMON_PROJECT_DIRS.filter(d => {
@@ -417,7 +463,7 @@ app.post('/api/projects/:id/install', async (req, res) => {
   res.json({ ok: true });
   broadcast({ type: 'installing', id: proj.id });
   broadcast({ type: 'log', id: proj.id, line: '[Running npm install…]' });
-  const proc = spawn('npm', ['install'], { cwd: proj.dir, shell: true });
+  const proc = spawn('npm', ['install'], { cwd: proj.dir, env: { ...process.env, PATH: SHELL_PATH }, shell: true });
   installs.set(proj.id, proc);
   const handleData = (chunk) => {
     for (const line of chunk.toString().split('\n').filter(Boolean))

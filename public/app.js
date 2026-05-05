@@ -56,6 +56,7 @@
     projects = await res.json();
     renderList();
     updateRunningCount();
+    renderDashboard();
   }
 
   function getProject(id) {
@@ -169,11 +170,218 @@
     }
   }
 
+  // --- Dashboard ---
+  const $dashGreeting    = document.getElementById('dash-greeting');
+  const $dashStats       = document.getElementById('dash-stats');
+  const $dashRunningSec  = document.getElementById('dash-running-section');
+  const $dashRunningCards= document.getElementById('dash-running-cards');
+  const $dashRecentSec   = document.getElementById('dash-recent-section');
+  const $dashRecentCards = document.getElementById('dash-recent-cards');
+  const $dashAllSec      = document.getElementById('dash-all-section');
+  const $dashAllCards    = document.getElementById('dash-all-cards');
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  const STACK_ICONS = {
+    react: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="24" rx="22" ry="8.5" stroke="#61DAFB" stroke-width="2.5"/>
+      <ellipse cx="24" cy="24" rx="22" ry="8.5" stroke="#61DAFB" stroke-width="2.5" transform="rotate(60 24 24)"/>
+      <ellipse cx="24" cy="24" rx="22" ry="8.5" stroke="#61DAFB" stroke-width="2.5" transform="rotate(120 24 24)"/>
+      <circle cx="24" cy="24" r="3.5" fill="#61DAFB"/>
+    </svg>`,
+
+    nextjs: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="23" fill="#000"/>
+      <path d="M14 34V14h3l16 20.5V14h3v20h-3L17 13.5V34h-3z" fill="white"/>
+    </svg>`,
+
+    vue: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 42L2 8h8.5L24 31 37.5 8H46L24 42z" fill="#42B883"/>
+      <path d="M24 42L13 8h7l4 9 4-9h7L24 42z" fill="#35495E"/>
+    </svg>`,
+
+    svelte: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M38.5 8.5C34.2 2.3 26.1 0.7 20 4.8L10.2 11.2C7.2 13.2 5.3 16.3 4.8 19.7c-.4 2.7.2 5.4 1.6 7.7-1 1.5-1.6 3.2-1.8 5-.4 3.4.8 6.8 3.2 9.1 4.3 6.2 12.4 7.8 18.5 3.7l9.8-6.4c3-2 4.9-5.1 5.4-8.5.4-2.7-.2-5.4-1.6-7.7 1-1.5 1.6-3.2 1.8-5 .4-3.4-.8-6.8-3.2-9.1z" fill="#FF3E00"/>
+      <path d="M21.8 39.5c-3.7.7-7.5-1-9.3-4.4-.7-1.3-.9-2.8-.7-4.3.1-.3.1-.6.2-.9l.2-.6.5.4c1.3 1 2.7 1.7 4.3 2.1l.4.1-.1.4c-.1.6 0 1.2.3 1.7.6 1.2 1.9 1.8 3.2 1.5.3-.1.6-.2.8-.3l9.6-6.1c.6-.4 1-.9 1.2-1.5.2-.6.1-1.3-.2-1.8-.6-1.2-1.9-1.8-3.2-1.5-.3.1-.6.2-.8.3l-3.7 2.3c-.8.5-1.6.8-2.5 1-3.7.7-7.5-1-9.3-4.4-.7-1.3-.9-2.8-.7-4.3.2-1.4.8-2.7 1.8-3.8.9-1 2.1-1.8 3.4-2.2l9.6-6.1c.8-.5 1.6-.8 2.5-1 3.7-.7 7.5 1 9.3 4.4.7 1.3.9 2.8.7 4.3-.1.3-.1.6-.2.9l-.2.6-.5-.4c-1.3-1-2.7-1.7-4.3-2.1l-.4-.1.1-.4c.1-.6 0-1.2-.3-1.7-.6-1.2-1.9-1.8-3.2-1.5-.3.1-.6.2-.8.3l-9.6 6.1c-.6.4-1 .9-1.2 1.5-.2.6-.1 1.3.2 1.8.6 1.2 1.9 1.8 3.2 1.5.3-.1.6-.2.8-.3l3.7-2.3c.8-.5 1.6-.8 2.5-1 3.7-.7 7.5 1 9.3 4.4.7 1.3.9 2.8.7 4.3-.2 1.4-.8 2.7-1.8 3.8-.9 1-2.1 1.8-3.4 2.2l-9.6 6.1c-.8.5-1.7.9-2.5 1z" fill="white"/>
+    </svg>`,
+
+    sveltekit: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M38.5 8.5C34.2 2.3 26.1 0.7 20 4.8L10.2 11.2C7.2 13.2 5.3 16.3 4.8 19.7c-.4 2.7.2 5.4 1.6 7.7-1 1.5-1.6 3.2-1.8 5-.4 3.4.8 6.8 3.2 9.1 4.3 6.2 12.4 7.8 18.5 3.7l9.8-6.4c3-2 4.9-5.1 5.4-8.5.4-2.7-.2-5.4-1.6-7.7 1-1.5 1.6-3.2 1.8-5 .4-3.4-.8-6.8-3.2-9.1z" fill="#FF3E00"/>
+      <path d="M21.8 39.5c-3.7.7-7.5-1-9.3-4.4-.7-1.3-.9-2.8-.7-4.3.1-.3.1-.6.2-.9l.2-.6.5.4c1.3 1 2.7 1.7 4.3 2.1l.4.1-.1.4c-.1.6 0 1.2.3 1.7.6 1.2 1.9 1.8 3.2 1.5.3-.1.6-.2.8-.3l9.6-6.1c.6-.4 1-.9 1.2-1.5.2-.6.1-1.3-.2-1.8-.6-1.2-1.9-1.8-3.2-1.5-.3.1-.6.2-.8.3l-3.7 2.3c-.8.5-1.6.8-2.5 1-3.7.7-7.5-1-9.3-4.4-.7-1.3-.9-2.8-.7-4.3.2-1.4.8-2.7 1.8-3.8.9-1 2.1-1.8 3.4-2.2l9.6-6.1c.8-.5 1.6-.8 2.5-1 3.7-.7 7.5 1 9.3 4.4.7 1.3.9 2.8.7 4.3-.1.3-.1.6-.2.9l-.2.6-.5-.4c-1.3-1-2.7-1.7-4.3-2.1l-.4-.1.1-.4c.1-.6 0-1.2-.3-1.7-.6-1.2-1.9-1.8-3.2-1.5-.3.1-.6.2-.8.3l-9.6 6.1c-.6.4-1 .9-1.2 1.5-.2.6-.1 1.3.2 1.8.6 1.2 1.9 1.8 3.2 1.5.3-.1.6-.2.8-.3l3.7-2.3c.8-.5 1.6-.8 2.5-1 3.7-.7 7.5 1 9.3 4.4.7 1.3.9 2.8.7 4.3-.2 1.4-.8 2.7-1.8 3.8-.9 1-2.1 1.8-3.4 2.2l-9.6 6.1c-.8.5-1.7.9-2.5 1z" fill="white"/>
+    </svg>`,
+
+    angular: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 3L4 10l3 27 17 8 17-8 3-27L24 3z" fill="#DD0031"/>
+      <path d="M24 3v42l17-8 3-27L24 3z" fill="#C3002F"/>
+      <path d="M24 8.5L13 35h4l2.2-5.5h9.6L31 35h4L24 8.5zm0 7.5l3.7 9.5h-7.4L24 16z" fill="white"/>
+    </svg>`,
+
+    nuxt: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M27.5 10L16 30h23L27.5 10z" fill="#00DC82"/>
+      <path d="M20 18L9 38h22L20 18z" fill="#00DC82" opacity="0.6"/>
+    </svg>`,
+
+    astro: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="8" fill="#17191E"/>
+      <path d="M19 33c-1.3-.7-2-2-2-3.8 0-1 .2-2 .5-3l4.5-14.5 4.5 14.5c.3 1 .5 2 .5 3 0 1.8-.7 3.1-2 3.8l-2 1-2-1h-1.5z" fill="white"/>
+      <path d="M19 33c1 .5 3 .5 5 0" stroke="#FF5D01" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="24" cy="20" rx="5" ry="2" fill="none" stroke="#FF5D01" stroke-width="1.5"/>
+    </svg>`,
+
+    vite: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M44 8L25.5 43 20 31 38 8H44z" fill="#646CFF"/>
+      <path d="M4 8l19.5 35L25.5 43 8 8H4z" fill="#646CFF" opacity="0.5"/>
+      <path d="M20 8l4 14-4 9-8-23h8z" fill="#FFBD2E"/>
+    </svg>`,
+
+    nestjs: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M27.5 5C21 5 17 9.5 17 9.5S13.5 5 8 7c0 0 4 2 4 9 0 4-4 7-4 7s3 1 6 0c0 0-1 5 3 8l-2 3h19l-2-3c4-3 3-8 3-8 3 1 6 0 6 0s-4-3-4-7c0-7 4-9 4-9-5.5-2-9 2.5-9 2.5s-1.5-12-5.5-12z" fill="#E0234E"/>
+      <path d="M19 30c0 0 2 4 5 4s5-4 5-4H19z" fill="white" opacity="0.3"/>
+    </svg>`,
+
+    remix: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="8" fill="#121212"/>
+      <path d="M12 36v-5c0-3 1.5-5 5-5.5H12V14h13c5 0 8 2.5 8 7 0 3-1.5 5-4 6.3 2 .7 3 2.3 3.2 5l.3 3.7H27l-.3-3.5c-.2-2-1-3-3-3h-6V36H12zm5-13.5h7c2 0 3.5-.7 3.5-2.8 0-2-1.5-2.7-3.5-2.7H17v5.5z" fill="white"/>
+      <path d="M30 36c-.2-1-1-5-1-5h5.5s.5 2 .5 5H30z" fill="white" opacity="0.5"/>
+    </svg>`,
+
+    electron: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="24" rx="21" ry="8" stroke="#47848F" stroke-width="2.5"/>
+      <ellipse cx="24" cy="24" rx="21" ry="8" stroke="#47848F" stroke-width="2.5" transform="rotate(60 24 24)"/>
+      <ellipse cx="24" cy="24" rx="21" ry="8" stroke="#47848F" stroke-width="2.5" transform="rotate(120 24 24)"/>
+      <circle cx="24" cy="24" r="4" fill="#47848F"/>
+    </svg>`,
+
+    node: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 4L6 14v20l18 10 18-10V14L24 4z" fill="#339933"/>
+      <path d="M24 4L6 14l18 10 18-10L24 4z" fill="#6CC24A"/>
+      <path d="M22 20v10l-5-3V17l5 3zm4 0v10l5-3V17l-5 3z" fill="white" opacity="0.9"/>
+    </svg>`,
+
+    typescript: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="4" fill="#3178C6"/>
+      <path d="M10 22h10v3H17v13h-4V25H10v-3zm16 0h12v3h-4v13h-4V25h-4v-3z" fill="none"/>
+      <path d="M8 22h12v3H17v13h-4V25H8v-3z" fill="white"/>
+      <path d="M26 31c.6.9 1.5 1.4 2.7 1.4 1 0 1.6-.5 1.6-1.2 0-.8-.6-1-1.7-1.4l-.6-.2c-1.7-.6-2.8-1.6-2.8-3.3 0-1.7 1.4-2.9 3.5-2.9 1.4 0 2.5.5 3.2 1.6l-1.9 1.2c-.4-.6-.9-1-1.5-1-.6 0-1 .3-1 .9 0 .5.4.8 1.4 1.2l.6.2c2 .8 3 1.7 3 3.5 0 1.9-1.5 3-3.8 3-1.7 0-3-.7-3.8-1.9L26 31z" fill="white"/>
+    </svg>`,
+
+    javascript: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="4" fill="#F7DF1E"/>
+      <path d="M13 35.5c.7 1.3 1.8 2.2 3.5 2.2 2 0 3.2-1 3.2-2.9V22h-4v12.6c0 .8-.4 1.2-1 1.2-.6 0-1-.5-1.4-1L13 35.5z" fill="#323330"/>
+      <path d="M24.5 35.2c.9 1.4 2.2 2.3 4.3 2.3 2.3 0 4-1.2 4-3.3 0-1.9-1.1-2.8-3-3.6l-.8-.4c-.9-.4-1.3-.8-1.3-1.5 0-.6.5-1 1.2-1 .7 0 1.2.4 1.7 1.1l2-1.4c-.9-1.5-2.2-2.1-3.7-2.1-2.3 0-3.7 1.4-3.7 3.2 0 1.9 1.1 2.8 2.8 3.5l.8.4c1.1.5 1.5.8 1.5 1.6 0 .7-.6 1.2-1.6 1.2-1.1 0-1.8-.6-2.3-1.5l-2.1 1.5z" fill="#323330"/>
+    </svg>`,
+  };
+
+  function stackIcon(stack) {
+    return STACK_ICONS[stack] || STACK_ICONS.javascript;
+  }
+
+  function makeDashCard(proj, variant = '') {
+    const card = document.createElement('div');
+    card.className = 'dash-card' + (proj.running ? ' dash-card-running' : '') + (variant ? ` dash-card-${variant}` : '');
+    card.dataset.id = proj.id;
+
+    const portChip = proj.running && proj.port
+      ? `<a class="dash-port" href="http://localhost:${proj.port}" target="_blank">:${proj.port}</a>`
+      : '';
+    const scriptLabel = proj.running && proj.script
+      ? `<span class="dash-script">${esc(npmCmd(proj.script))}</span>`
+      : (proj.defaultScript ? `<span class="dash-script muted">${esc(npmCmd(proj.defaultScript))}</span>` : '');
+
+    const actionBtn = proj.running
+      ? `<button class="dash-btn dash-stop" data-id="${proj.id}" title="Stop">■</button>`
+      : (proj.runnable !== false
+          ? `<button class="dash-btn dash-start" data-id="${proj.id}" title="Start">▶</button>`
+          : '');
+
+    card.innerHTML = `
+      <div class="dash-card-icon">${stackIcon(proj.stack)}</div>
+      <div class="dash-card-top">
+        <div class="dash-card-name">${esc(proj.name)}</div>
+        ${portChip}
+      </div>
+      <div class="dash-card-meta">
+        ${scriptLabel}
+        <div class="dash-card-actions">${actionBtn}</div>
+      </div>
+    `;
+
+    card.addEventListener('click', e => {
+      if (e.target.closest('.dash-btn')) return;
+      if (e.target.closest('.dash-port')) return;
+      selectProject(proj.id);
+    });
+    card.querySelector('.dash-stop')?.addEventListener('click', e => {
+      e.stopPropagation();
+      stopProject(proj.id);
+    });
+    card.querySelector('.dash-start')?.addEventListener('click', e => {
+      e.stopPropagation();
+      quickStart(proj.id);
+    });
+
+    return card;
+  }
+
+  function renderDashboard() {
+    if (selectedId) return;
+
+    $dashGreeting.textContent = greeting();
+
+    const running = projects.filter(p => p.running);
+    const recentIds = getRecents().filter(id => {
+      const p = projects.find(p => p.id === id);
+      return p && !p.running;
+    });
+    const recentProjects = recentIds.map(id => projects.find(p => p.id === id)).filter(Boolean);
+    const allSorted = [...projects].sort((a, b) => a.name.localeCompare(b.name));
+
+    $dashStats.innerHTML = [
+      `<div class="dash-stat"><span class="dash-stat-num">${projects.length}</span><span class="dash-stat-label">projects</span></div>`,
+      running.length > 0
+        ? `<div class="dash-stat running"><span class="dash-stat-num">${running.length}</span><span class="dash-stat-label">running</span></div>`
+        : '',
+    ].join('');
+
+    // Running section
+    if (running.length > 0) {
+      $dashRunningCards.innerHTML = '';
+      running.forEach(p => $dashRunningCards.appendChild(makeDashCard(p, 'run')));
+      $dashRunningSec.style.display = '';
+    } else {
+      $dashRunningSec.style.display = 'none';
+    }
+
+    // Recent section
+    if (recentProjects.length > 0) {
+      $dashRecentCards.innerHTML = '';
+      recentProjects.forEach(p => $dashRecentCards.appendChild(makeDashCard(p)));
+      $dashRecentSec.style.display = '';
+    } else {
+      $dashRecentSec.style.display = 'none';
+    }
+
+    // All projects grid
+    if (allSorted.length > 0) {
+      $dashAllCards.innerHTML = '';
+      allSorted.forEach(p => $dashAllCards.appendChild(makeDashCard(p)));
+      $dashAllSec.style.display = '';
+    } else {
+      $dashAllSec.style.display = 'none';
+    }
+  }
+
   function renderPanel() {
     const proj = getProject(selectedId);
     if (!proj) {
       $mainEmpty.style.display = '';
       $panel.style.display = 'none';
+      renderDashboard();
       return;
     }
     $mainEmpty.style.display = 'none';
@@ -552,6 +760,7 @@
         }
         renderList();
         updateRunningCount();
+        renderDashboard();
         if (msg.id === selectedId) updatePanelStatus(getProject(msg.id) || {});
       }
 
@@ -559,6 +768,7 @@
         const proj = getProject(msg.id);
         if (proj) proj.installing = true;
         renderList();
+        renderDashboard();
         if (msg.id === selectedId) updatePanelStatus(getProject(msg.id) || {});
       }
 
@@ -566,6 +776,7 @@
         const proj = getProject(msg.id);
         if (proj) { proj.installed = msg.installed; proj.installing = false; }
         renderList();
+        renderDashboard();
         if (msg.id === selectedId) updatePanelStatus(getProject(msg.id) || {});
       }
 
@@ -580,6 +791,7 @@
         projects.push(msg.project);
         renderList();
         updateRunningCount();
+        renderDashboard();
       }
 
       if (msg.type === 'project_removed') {
@@ -590,6 +802,7 @@
         }
         renderList();
         updateRunningCount();
+        renderDashboard();
       }
     };
 
@@ -617,13 +830,41 @@
     $folderInput.value = val;
     $folderHint.textContent = '✓ Looks good';
     $folderHint.className = 'onboarding-hint ok';
-    $onboardGoBtn.disabled = false;
+    if (syscheckPassed) $onboardGoBtn.disabled = false;
   }
+
+  const $syscheck = document.getElementById('syscheck');
+  let syscheckPassed = false;
 
   function showOnboarding() {
     $onboarding.style.display = 'flex';
     $folderInput.value = '';
     $pickFolderBtn.style.display = window.depot?.isElectron ? '' : 'none';
+
+    fetch('/api/system-check')
+      .then(r => r.json())
+      .then(({ node, npm, git }) => {
+        const checks = [
+          { label: 'Node.js', detail: node.version || 'not found', ok: node.ok, note: node.ok ? '' : `requires ${node.required}` },
+          { label: 'npm',     detail: npm.version  || 'not found', ok: npm.ok  },
+          { label: 'git',     detail: git.version  || 'not found', ok: git.ok  },
+        ];
+        const allOk = checks.every(c => c.ok);
+        $syscheck.innerHTML = `
+          <div class="syscheck-title">Requirements</div>
+          <ul class="syscheck-list">
+            ${checks.map(c => `
+              <li class="syscheck-item ${c.ok ? 'ok' : 'fail'}">
+                <span class="syscheck-icon">${c.ok ? '✓' : '✕'}</span>
+                <span class="syscheck-label">${c.label}</span>
+                <span class="syscheck-detail">${c.detail}${c.note ? ` — ${c.note}` : ''}</span>
+              </li>`).join('')}
+          </ul>
+          ${allOk ? '' : '<p class="syscheck-warn">Install missing requirements before continuing.</p>'}
+        `;
+        syscheckPassed = allOk;
+        if (!allOk) $onboardGoBtn.disabled = true;
+      });
 
     fetch('/api/config/suggest')
       .then(r => r.json())
@@ -679,7 +920,7 @@
     }).then(() => {
       $folderHint.textContent = '✓ Looks good';
       $folderHint.className = 'onboarding-hint ok';
-      $onboardGoBtn.disabled = false;
+      if (syscheckPassed) $onboardGoBtn.disabled = false;
     }).catch(() => {
       $folderHint.textContent = 'Could not read that folder';
       $folderHint.className = 'onboarding-hint err';
@@ -697,7 +938,7 @@
       $folderInput.value = folder;
       $folderHint.textContent = '✓ Looks good';
       $folderHint.className = 'onboarding-hint ok';
-      $onboardGoBtn.disabled = false;
+      if (syscheckPassed) $onboardGoBtn.disabled = false;
     }
   });
 
